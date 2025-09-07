@@ -1,0 +1,241 @@
+syntax = "proto3";
+
+package chain_connector;
+
+option go_package = "github.com/philletio/phillet-chain-connector/api/proto";
+
+import "google/protobuf/timestamp.proto";
+
+// Chain Connector Service - унифицированный интерфейс для работы с блокчейнами
+service ChainConnectorService {
+  // Получение баланса адреса
+  rpc GetBalance(GetBalanceRequest) returns (GetBalanceResponse);
+  
+  // Отправка транзакции
+  rpc SendTransaction(SendTransactionRequest) returns (SendTransactionResponse);
+  
+  // Получение информации о транзакции
+  rpc GetTransaction(GetTransactionRequest) returns (GetTransactionResponse);
+  
+  // Получение информации о блоке
+  rpc GetBlock(GetBlockRequest) returns (GetBlockResponse);
+  
+  // Получение nonce для адреса
+  rpc GetNonce(GetNonceRequest) returns (GetNonceResponse);
+  
+  // Оценка газа для транзакции
+  rpc EstimateGas(EstimateGasRequest) returns (EstimateGasResponse);
+  
+  // Получение текущего газа
+  rpc GetGasPrice(GetGasPriceRequest) returns (GetGasPriceResponse);
+  
+  // Получение событий (logs) для контракта
+  rpc GetLogs(GetLogsRequest) returns (GetLogsResponse);
+  
+  // Проверка статуса подключения к сети
+  rpc HealthCheck(HealthCheckRequest) returns (HealthCheckResponse);
+}
+
+// Поддерживаемые блокчейны
+enum Blockchain {
+  BLOCKCHAIN_UNSPECIFIED = 0;
+  BLOCKCHAIN_ETHEREUM = 1;
+  BLOCKCHAIN_POLYGON = 2;
+  BLOCKCHAIN_BSC = 3;
+  BLOCKCHAIN_SOLANA = 4;
+}
+
+// Поддерживаемые сети
+enum Network {
+  NETWORK_UNSPECIFIED = 0;
+  NETWORK_MAINNET = 1;
+  NETWORK_TESTNET = 2;
+  NETWORK_DEVNET = 3;
+}
+
+// Запрос на получение баланса
+message GetBalanceRequest {
+  Blockchain blockchain = 1;
+  Network network = 2;
+  string address = 3;
+  string token_address = 4; // Для ERC-20 токенов
+}
+
+// Ответ с балансом
+message GetBalanceResponse {
+  string balance = 1; // В wei/satoshi
+  string formatted_balance = 2; // Человекочитаемый формат
+  string symbol = 3; // ETH, SOL, etc.
+  int32 decimals = 4;
+  google.protobuf.Timestamp last_updated = 5;
+}
+
+// Запрос на отправку транзакции
+message SendTransactionRequest {
+  Blockchain blockchain = 1;
+  Network network = 2;
+  string signed_transaction = 3; // Подписанная транзакция в hex
+}
+
+// Ответ с результатом отправки
+message SendTransactionResponse {
+  string transaction_hash = 1;
+  bool success = 2;
+  string error_message = 3;
+  google.protobuf.Timestamp timestamp = 4;
+}
+
+// Запрос на получение информации о транзакции
+message GetTransactionRequest {
+  Blockchain blockchain = 1;
+  Network network = 2;
+  string transaction_hash = 3;
+}
+
+// Информация о транзакции
+message GetTransactionResponse {
+  string transaction_hash = 1;
+  string from_address = 2;
+  string to_address = 3;
+  string value = 4;
+  string gas_price = 5;
+  uint64 gas_used = 6;
+  uint64 nonce = 7;
+  string block_hash = 8;
+  uint64 block_number = 9;
+  TransactionStatus status = 10;
+  google.protobuf.Timestamp timestamp = 11;
+  repeated Log logs = 12;
+}
+
+// Статус транзакции
+enum TransactionStatus {
+  TRANSACTION_STATUS_UNSPECIFIED = 0;
+  TRANSACTION_STATUS_PENDING = 1;
+  TRANSACTION_STATUS_CONFIRMED = 2;
+  TRANSACTION_STATUS_FAILED = 3;
+  TRANSACTION_STATUS_DROPPED = 4;
+}
+
+// Лог транзакции
+message Log {
+  string address = 1;
+  repeated string topics = 2;
+  string data = 3;
+  uint64 log_index = 4;
+  uint64 transaction_index = 5;
+  bool removed = 6;
+}
+
+// Запрос на получение информации о блоке
+message GetBlockRequest {
+  Blockchain blockchain = 1;
+  Network network = 2;
+  oneof block_identifier {
+    uint64 block_number = 3;
+    string block_hash = 4;
+  }
+  bool include_transactions = 5;
+}
+
+// Информация о блоке
+message GetBlockResponse {
+  string block_hash = 1;
+  uint64 block_number = 2;
+  string parent_hash = 3;
+  google.protobuf.Timestamp timestamp = 4;
+  string miner = 5;
+  string difficulty = 6;
+  string total_difficulty = 7;
+  uint64 gas_limit = 8;
+  uint64 gas_used = 9;
+  repeated Transaction transactions = 10;
+}
+
+// Транзакция в блоке
+message Transaction {
+  string hash = 1;
+  string from = 2;
+  string to = 3;
+  string value = 4;
+  string gas_price = 5;
+  uint64 gas_limit = 6;
+  uint64 nonce = 7;
+  string data = 8;
+}
+
+// Запрос на получение nonce
+message GetNonceRequest {
+  Blockchain blockchain = 1;
+  Network network = 2;
+  string address = 3;
+}
+
+// Ответ с nonce
+message GetNonceResponse {
+  uint64 nonce = 1;
+  google.protobuf.Timestamp timestamp = 2;
+}
+
+// Запрос на оценку газа
+message EstimateGasRequest {
+  Blockchain blockchain = 1;
+  Network network = 2;
+  string from_address = 3;
+  string to_address = 4;
+  string value = 5;
+  string data = 6;
+}
+
+// Ответ с оценкой газа
+message EstimateGasResponse {
+  uint64 gas_limit = 1;
+  string gas_price = 2;
+  string total_cost = 3;
+  google.protobuf.Timestamp timestamp = 4;
+}
+
+// Запрос на получение цены газа
+message GetGasPriceRequest {
+  Blockchain blockchain = 1;
+  Network network = 2;
+}
+
+// Ответ с ценой газа
+message GetGasPriceResponse {
+  string gas_price = 1;
+  string max_fee_per_gas = 2; // EIP-1559
+  string max_priority_fee_per_gas = 3; // EIP-1559
+  google.protobuf.Timestamp timestamp = 4;
+}
+
+// Запрос на получение логов
+message GetLogsRequest {
+  Blockchain blockchain = 1;
+  Network network = 2;
+  string contract_address = 3;
+  repeated string topics = 4;
+  uint64 from_block = 5;
+  uint64 to_block = 6;
+}
+
+// Ответ с логами
+message GetLogsResponse {
+  repeated Log logs = 1;
+  google.protobuf.Timestamp timestamp = 2;
+}
+
+// Запрос на проверку здоровья
+message HealthCheckRequest {
+  Blockchain blockchain = 1;
+  Network network = 2;
+}
+
+// Ответ с состоянием здоровья
+message HealthCheckResponse {
+  bool healthy = 1;
+  string status = 2;
+  uint64 block_number = 3;
+  google.protobuf.Timestamp timestamp = 4;
+  string version = 5;
+} 
