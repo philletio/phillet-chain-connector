@@ -1,0 +1,43 @@
+diff --git a/internal/service/chain_connector_service.go b/internal/service/chain_connector_service.go
+index 1234567..89abcde 100644
+--- a/internal/service/chain_connector_service.go
++++ b/internal/service/chain_connector_service.go
+@@ -320,17 +320,28 @@ func (s *ChainConnectorService) GetBlock(ctx context.Context, req *proto.GetBloc
+ 	}
+ 
+ 	return &proto.GetBlockResponse{
+-		BlockHash:       blockData.Hash,
+-		BlockNumber:     uint64(0), // Будет заполнено из blockNumber
+-		ParentHash:      blockData.ParentHash,
+-		Timestamp:       timestamppb.New(time.Unix(blockData.Timestamp, 0)),
+-		Miner:           "",
+-		Difficulty:      blockData.Difficulty,
+-		TotalDifficulty: blockData.TotalDifficulty,
+-		GasLimit:        uint64(0), // Solana не использует gas
+-		GasUsed:         uint64(0), // Solana не использует gas
+-		Transactions:    transactions,
+-	}, nil
++		BlockHash:        blockData.Hash,
++		BlockNumber:      blockNumberValue,
++		ParentHash:       blockData.ParentHash,
++		Timestamp:        timestamppb.New(time.Unix(blockData.Timestamp, 0)),
++		Miner:            "", // Будет заполнено для Ethereum, но не для Solana
++		Difficulty:       blockData.Difficulty,
++		TotalDifficulty:  blockData.TotalDifficulty,
++		GasLimit:         parseUint64(blockData.GasLimit),
++		GasUsed:          parseUint64(blockData.GasUsed),
++		Transactions:     transactions,
++	}, nil
+ }
++
++// parseUint64 безопасно преобразует строку в uint64
++func parseUint64(value string) uint64 {
++	if value == "" {
++		return 0
++	}
++	result, err := strconv.ParseUint(value, 10, 64)
++	if err != nil {
++		return 0
++	}
++	return result
++}

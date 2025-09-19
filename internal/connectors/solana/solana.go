@@ -130,6 +130,21 @@ func (c *Connector) SendTransaction(ctx context.Context, from, to, amount, priva
 	return txHash, nil
 }
 
+// SendSignedTransaction отправляет подписанную транзакцию
+func (c *Connector) SendSignedTransaction(ctx context.Context, signedTx string) (string, error) {
+	c.logger.WithFields(logrus.Fields{
+		"signed_tx": signedTx,
+	}).Debug("Sending signed Solana transaction")
+
+	// Генерируем мок-хэш транзакции
+	txHash := c.generateMockHash()
+
+	// Имитируем задержку обработки
+	time.Sleep(100 * time.Millisecond)
+
+	return txHash, nil
+}
+
 // GetTransaction получает информацию о транзакции
 func (c *Connector) GetTransaction(ctx context.Context, txHash string) (*TransactionData, error) {
 	c.logger.WithFields(logrus.Fields{
